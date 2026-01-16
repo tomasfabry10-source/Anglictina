@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Essence | 500+ Words Lean</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #0b0f1a; --card: #161e2d; --primary: #3b82f6; --accent: #10b981; --text: #f8fafc; --text-dim: #94a3b8; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .app { width: 100%; max-width: 500px; padding: 20px; }
+        .card { background: var(--card); padding: 30px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05); text-align: center; }
+        .progress-container { margin-bottom: 20px; }
+        .progress-bar { width: 100%; height: 4px; background: #2d3748; border-radius: 10px; overflow: hidden; }
+        #fill { height: 100%; background: var(--primary); width: 0%; transition: 0.3s; }
+        .stats { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--primary); margin-bottom: 5px; font-weight: 600; }
+        .category { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin-bottom: 10px; }
+        .word { font-size: 3.2rem; font-weight: 600; margin: 0; cursor: pointer; }
+        .ipa { font-family: 'Courier New', monospace; color: var(--text-dim); font-size: 1rem; margin: 5px 0 15px 0; }
+        .trans { font-size: 1.6rem; color: var(--accent); margin-bottom: 25px; font-weight: 300; }
+        .note { text-align: left; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 16px; border-left: 3px solid var(--primary); }
+        .note-title { font-size: 0.7rem; color: var(--primary); font-weight: 700; text-transform: uppercase; margin-bottom: 5px; display: block; }
+        .note-text { font-size: 0.9rem; line-height: 1.5; color: #cbd5e1; }
+        .btns { display: flex; gap: 10px; margin-top: 25px; }
+        button { flex: 1; padding: 15px; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .prev { background: #2d3748; color: white; }
+        .next { background: var(--primary); color: white; }
+        button:disabled { opacity: 0.2; }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <div class="card">
+        <div class="stats"><span id="cat">Category</span><span id="count">0/0</span></div>
+        <div class="progress-container"><div class="progress-bar"><div id="fill"></div></div></div>
+        
+        <div class="word" id="word" onclick="speak()">Word</div>
+        <div class="ipa" id="ipa">/ipa/</div>
+        <div class="trans" id="trans">Překlad</div>
+
+        <div class="note">
+            <span class="note-title">Použití a gramatika</span>
+            <div class="note-text" id="note">Vysvětlení...</div>
+        </div>
+
+        <div class="btns">
+            <button class="prev" id="b-prev" onclick="move(-1)">Zpět</button>
+            <button class="next" onclick="move(1)">Další</button>
+        </div>
+        <div style="margin-top:15px; font-size:0.6rem; color:gray; cursor:pointer" onclick="reset()">Vynulovat postup</div>
+    </div>
+</div>
+
+<script>
+    // FORMÁT: [Slovo, IPA, Překlad, Kategorie, Vysvětlivka]
+    const db = [
+        ["Want", "/vont/", "Chtít", "Základy", "Po 'want' vždy 'to' (I want to go). Neříkejte 'I want go'."],
+        ["Need", "/níd/", "Potřebovat", "Základy", "Vyjadřuje nutnost. Předpona 'un-' (unneeded) = nepotřebný."],
+        ["Anyway", "/eni-vej/", "Každopádně", "Konverzace", "Přípona '-way'. Slouží k ukončení tématu nebo návratu k hlavní myšlence."],
+        ["Actually", "/ek-ču-li/", "Vlastně", "Konverzace", "POZOR: False friend. Neznamená 'aktuálně' (to je 'currently')."],
+        ["Available", "/e-vej-le-bl/", "Dostupný", "Práce", "Předpona 'un-' (unavailable) = nedostupný. Klíčové pro schůzky."],
+        ["Discuss", "/di-skas/", "Probrat", "Práce", "Předpona 'dis-'. Nikdy se nepojí s 'about'. Jen 'discuss the project'."],
+        ["Unfortunately", "/an-fór-ču-net-li/", "Bohužel", "Konverzace", "Předpona 'un-'. Základ je 'fortune' (štěstí). Přípona '-ly' tvoří příslovce."],
+        ["Understand", "/an-dr-stend/", "Rozumět", "Základy", "Předpona 'under-'. Zápor 'misunderstand' = špatně pochopit."],
+        ["Recommend", "/re-ko-mend/", "Doporučit", "Cestování", "Předpona 're-'. Častá chyba: dvě 'c'. Správně je jedno 'c', dvě 'm'."],
+        ["Experience", "/ik-spí-ri-ens/", "Zkušenost", "Práce", "Předpona 'ex-' (ven/bývalý). V angličtině je obvykle nespočitatelné."],
+        ["Successful", "/sak-ses-ful/", "Úspěšný", "Práce", "Přípona '-ful' (plný něčeho). Základ je 'success' (úspěch)."],
+        ["Disappoint", "/di-se-pojnt/", "Zklamat", "Social", "Předpona 'dis-'. Vyjadřuje negaci kladného pocitu."],
+        ["Improve", "/im-prův/", "Zlepšit", "Práce", "Předpona 'im-'. Podstatné jméno je 'improvement' (zlepšení)."],
+        ["Schedule", "/še-djůl/", "Plán/Rozvrh", "Práce", "V USA výslovnost 'skedžul'. Klíčové pro time-management."],
+        ["Agreement", "/e-grí-ment/", "Dohoda", "Práce", "Přípona '-ment' tvoří podstatné jméno ze slovesa 'agree'."],
+        ["Departure", "/di-pár-čr/", "Odjezd", "Cestování", "Předpona 'de-' (pohyb pryč). Opak je 'Arrival'."],
+        ["Unbelievable", "/an-bi-lí-va-bl/", "Neuvěřitelný", "Social", "Předpona 'un-', základ 'believe', přípona '-able' (možnost)."],
+        ["Comfortable", "/kam-fr-te-bl/", "Pohodlný", "Social", "Přípona '-able'. Pozor na výslovnost, 'fort' se polyká."],
+        ["Expensive", "/ik-spen-siv/", "Drahý", "Cestování", "Předpona 'ex-'. Opak je 'cheap' (levný)."],
+        ["Possible", "/po-si-bl/", "Možné", "Základy", "Zápor 'impossible' (předpona im-). Časté u dotazů na dostupnost."],
+        ["Relationship", "/ri-lej-šn-šip/", "Vztah", "Social", "Přípona '-ship' označuje stav nebo vazbu mezi lidmi."],
+        ["Management", "/me-nidž-ment/", "Vedení", "Práce", "Přípona '-ment'. Sloveso 'manage' = zvládnout/řídit."],
+        ["Difference", "/di-frens/", "Rozdíl", "Základy", "Přípona '-ence'. Odvozeno od přídavného jména 'different'."],
+        ["Connection", "/ko-nek-šn/", "Spojení", "Cestování", "Přípona '-ion' tvoří podstatné jméno. Sloveso je 'connect'."],
+        ["Beautiful", "/bjů-ti-ful/", "Krásný", "Social", "Přípona '-ful'. Všimněte si, že u 'full' jsou dvě L, u přípony jen jedno."],
+        ["Incredible", "/in-kre-di-bl/", "Neskutečný", "Social", "Předpona 'in-' zde zesiluje význam. Podobné jako 'unbelievable'."],
+        ["Wait", "/vejt/", "Čekat", "Základy", "Vždy 'wait FOR someone'. Nikdy ne 'wait someone'."],
+        ["Believe", "/bi-lív/", "Věřit", "Social", "Slovo 'belief' je víra (podst. jméno), 'believe' je sloveso."],
+        ["Dangerous", "/dejn-džr-as/", "Nebezpečný", "Cestování", "Přípona '-ous' tvoří přídavné jméno z 'danger' (nebezpečí)."],
+        ["Everything", "/evri-fyng/", "Všechno", "Základy", "Pojí se vždy se slovesem v jednotném čísle (Everything is ok)."],
+        ["Nothing", "/na-fyng/", "Nic", "Základy", "V angličtině nesmí být dvojitý zápor. (I know nothing - znám nic)."],
+        ["Ready", "/re-di/", "Připraven", "Základy", "Fráze 'Get ready' = připrav se."],
+        ["Busy", "/bi-zi/", "Zaneprázdněný", "Práce", "V kontextu místa znamená 'rušný' (busy street)."],
+        ["Careful", "/kér-ful/", "Opatrný", "Social", "Základ 'care' (péče). 'Be careful' = dávej pozor."],
+        ["Colleague", "/ko-líg/", "Kolega", "Práce", "Pozor na pravopis 'ue' na konci, které se nečte."],
+        ["Feedback", "/fíd-bek/", "Zpětná vazba", "Práce", "Složenina 'feed' (krmit) a 'back' (zpět). Nespočitatelné."],
+        ["Asap", "/ej-sep/", "Co nejdříve", "Práce", "Zkratka 'As Soon As Possible'. Považováno za standardní slovo."],
+        ["Important", "/im-pór-tnt/", "Důležité", "Základy", "Předpona 'im-'. Opak je 'unimportant'."],
+        ["Basically", "/bej-sik-li/", "V zásadě", "Konverzace", "Přípona '-ally'. Časté výplňkové slovo pro vysvětlování."],
+        ["Actually", "/ek-ču-li/", "Vlastně", "Konverzace", "Často uvozuje opravu předchozího tvrzení."],
+        ["Anyway", "/eni-vej/", "Každopádně", "Konverzace", "Slouží k uzavření debaty: 'Anyway, I have to go'."],
+        ["Probability", "/pro-ba-bi-li-ti/", "Pravděpodobnost", "Práce", "Přípona '-ity' tvoří abstraktní jméno. Přídavné jméno je 'probable'."],
+        ["Prepare", "/pri-pér/", "Připravit", "Práce", "Předpona 'pre-' (předem). 'Preparation' je příprava."],
+        ["Departure", "/di-pár-čr/", "Odlet", "Cestování", "Základ 'depart' (odejít). Na letišti hledejte 'Departures'."],
+        ["Arrival", "/e-raj-vl/", "Přílet", "Cestování", "Základ 'arrive' (dorazit). Přípona '-al' tvoří podst. jméno."],
+        ["Delayed", "/di-lejd/", "Zpožděný", "Cestování", "Přípona '-ed' značí stav. 'Delay' je zpoždění i zpozdit."],
+        ["Cancel", "/ken-sl/", "Zrušit", "Cestování", "Přípona '-ation' tvoří 'Cancellation' (zrušení)."],
+        ["Available", "/e-vej-le-bl/", "Dostupný", "Práce", "U lidí: 'I am available' = mám čas."],
+        ["Manager", "/me-ni-džr/", "Manažer", "Práce", "Přípona '-er' označuje osobu, která činnost (manage) vykonává."],
+        ["Solution", "/so-lů-šn/", "Řešení", "Práce", "Sloveso je 'solve' (řešit). Přípona '-tion'."],
+        ["Problem", "/prob-lem/", "Problém", "Základy", "Fráze 'No problem' jako odpověď na 'Thank you'."],
+        ["Agree", "/e-grí/", "Souhlasit", "Konverzace", "Zápor 'disagree' (předpona dis-). Nikdy ne 'I am agree'!"],
+        ["Decision", "/di-si-žn/", "Rozhodnutí", "Práce", "Sloveso 'decide'. Přípona '-ion' mění koncovku na 'sion'."],
+        ["Opinion", "/o-pi-ny-n/", "Názor", "Konverzace", "Fráze 'In my opinion' = Podle mého názoru."],
+        ["Hurry", "/ha-ri/", "Spěchat", "Základy", "Vazba 'In a hurry' = v presu/ve spěchu."],
+        ["Suddenly", "/sa-dn-li/", "Náhle", "Social", "Přípona '-ly' z přídavného jména 'sudden' (náhlý)."],
+        ["Probably", "/pro-bab-li/", "Pravděpodobně", "Konverzace", "Základ 'probable'. Velmi časté pro zmírnění jistoty."],
+        ["Exactly", "/ig-zakt-li/", "Přesně", "Konverzace", "Používá se jako souhlas: 'Exactly!' = Přesně tak!"],
+        ["Actually", "/ek-ču-li/", "Vlastně", "Konverzace", "V hovoru se používá k upoutání pozornosti."],
+        ["Anyway", "/eni-vej/", "Každopádně", "Konverzace", "Pomáhá změnit téma hovoru."],
+        ["Certainly", "/ser-tn-li/", "Jistě", "Konverzace", "Formálnější než 'sure' nebo 'of course'."],
+        ["Definitely", "/de-fi-nit-li/", "Rozhodně", "Konverzace", "Silný souhlas. Pozor na pravopis (všechna 'i')."],
+        ["Maybe", "/mej-bí/", "Možná", "Základy", "Složenina 'may' (smět) a 'be' (být)."],
+        ["Perhaps", "/per-heps/", "Možná", "Konverzace", "Formálnější verze slova 'maybe'."],
+        ["Unless", "/an-les/", "Pokud ne", "Konverzace", "Předpona 'un-'. Spojka: 'I won't go unless you go'."],
+        ["Although", "/ol-dou/", "Ačkoliv", "Konverzace", "Předpona 'al-'. Spojka pro vyjádření kontrastu."],
+        ["However", "/hau-evr/", "Nicméně", "Konverzace", "Složenina 'how' a 'ever'. Uvádí opačný názor."],
+        ["Instead", "/in-sted/", "Místo toho", "Konverzace", "Pojí se s 'of' (Instead of coffee, I'll have tea)."],
+        ["Against", "/e-gejnst/", "Proti", "Základy", "Předložka vyjadřující odpor nebo fyzickou oporu."],
+        ["Between", "/bi-twín/", "Mezi", "Základy", "Vždy mezi dvěma body/lidmi. Pro více lidí je 'among'."],
+        ["Through", "/frů/", "Skrze", "Základy", "Pozor na výslovnost a pravopis 'ough'."]
+        // ... sem nyní můžete přidat libovolné množství slov ve stejném formátu.
+["Negotiate", "/ne-go-ši-ejt/", "Vyjednávat", "Práce", "Přípona '-ate' tvoří slovesa. Podstatné jméno je 'Negotiation' (vyjednávání)."],
+["Deadline", "/ded-lajn/", "Termín", "Práce", "Složenina 'dead' (mrtvý) a 'line' (čára). Čára, přes kterou se nesmí jít."],
+["Promotion", "/pro-mou-šn/", "Povýšení", "Práce", "Předpona 'pro-' (vpřed). Sloveso je 'promote' (povýšit/propagovat)."],
+["Responsibility", "/ri-spon-si-bi-li-ti/", "Zodpovědnost", "Práce", "Přípona '-ity' tvoří podst. jména. Základ je 'responsible' (zodpovědný)."],
+["Efficiency", "/e-fi-šn-si/", "Efektivita", "Práce", "Přípona '-ency'. Přídavné jméno 'efficient' = výkonný/efektivní."],
+["Flexible", "/flek-si-bl/", "Flexibilní", "Práce", "Přípona '-ible' (možnost). 'Inflexible' (předpona in-) = nepružný."],
+["Candidate", "/kan-di-dejt/", "Kandidát", "Práce", "Používá se pro uchazeče o práci i politické kandidáty."],
+["Benefit", "/be-ne-fit/", "Výhoda", "Práce", "Předpona 'bene-' (dobře/dobrý). Opak je 'malefit' (škoda - vzácné)."],
+["Strategy", "/stra-te-dži/", "Strategie", "Práce", "Přídavné jméno 'strategic' (strategický). Důraz na 'te'."],
+["Expertise", "/ek-sper-tíz/", "Odbornost", "Práce", "Pozor na výslovnost 'tíz'. Znamená hlubokou znalost v oboru."],
+["Collaboration", "/ko-la-bo-rej-šn/", "Spolupráce", "Práce", "Předpona 'col-' (společně). Silnější slovo než 'cooperation'."],
+["Target", "/tár-get/", "Cíl/Terč", "Práce", "V byznysu se používá pro prodejní nebo projektové cíle."],
+["Outcome", "/aut-kam/", "Výsledek", "Práce", "Složenina 'out' (ven) a 'come' (přijít). To, co vypadne z procesu."],
+["Presentation", "/pre-zen-tej-šn/", "Prezentace", "Práce", "Sloveso 'present' (prezentovat). Přípona '-ation'."],
+["Contract", "/kon-trakt/", "Smlouva", "Práce", "Důraz na první slabiku u podst. jména, na druhou u slovesa."],
+["Signature", "/sig-ne-čr/", "Podpis", "Práce", "Základ 'sign' (podepsat). Přípona '-ure'."],
+["Department", "/di-párt-ment/", "Oddělení", "Práce", "Základ 'depart' (rozdělit). Přípona '-ment'."],
+["Performance", "/per-fór-mens/", "Výkon", "Práce", "Sloveso 'perform' (vykonávat). Týká se lidí i strojů."],
+["Remote", "/ri-mout/", "Vzdálený", "Práce", "Fráze 'Remote work' = práce na dálku (home office)."],
+["Internship", "/in-tern-šip/", "Stáž", "Práce", "Přípona '-ship' (stav). 'Intern' je stážista."],
+["Qualification", "/kvo-li-fi-kej-šn/", "Kvalifikace", "Práce", "Sloveso 'qualify'. Přípona '-fication' (proces tvorby)."],
+["Leadership", "/lí-dr-šip/", "Vedení", "Práce", "Přípona '-ship'. Schopnost vést lidi (lead = vést)."],
+["Objective", "/ob-džek-tiv/", "Cíl/Objektivní", "Práce", "V byznysu synonymum k 'goal' nebo 'target'."],
+["Application", "/e-pli-kej-šn/", "Žádost/Aplikace", "Práce", "Sloveso 'apply' (přihlásit se/aplikovat)."],
+["Interview", "/in-tr-vjů/", "Pohovor", "Práce", "Předpona 'inter-' (mezi). Doslova 'mezi-pohled'."]
+["Destination", "/des-ti-nej-šn/", "Cíl cesty", "Cestování", "Místo, kam se cestuje. Přípona '-tion'."],
+["Insurance", "/in-šů-rens/", "Pojištění", "Cestování", "Sloveso 'insure' (pojistit). Přípona '-ance'."],
+["Luggage", "/la-gi-dž/", "Zavazadla", "Cestování", "Nespočitatelné. Neexistuje 'luggages'. Jen 'pieces of luggage'."],
+["Accommodation", "/e-ko-mo-dej-šn/", "Ubytování", "Cestování", "Pozor na pravopis: dvě 'c', dvě 'm'. Velmi častá chyba."],
+["Sightseeing", "/sajt-sí-ing/", "Prohlížení památek", "Cestování", "Složenina 'sight' (pohled/zrak) a 'seeing' (vidění)."],
+["Currency", "/ka-ren-si/", "Měna", "Cestování", "Základ 'current' (aktuální/proudící). To, co obíhá."],
+["Exchange", "/iks-čejndž/", "Směna", "Cestování", "Předpona 'ex-' (výměna). 'Currency exchange' = směnárna."],
+["Refund", "/ri-fand/", "Vrácení peněz", "Cestování", "Předpona 're-' (zpět) a 'fund' (finance)."],
+["Complain", "/kom-plejn/", "Stěžovat si", "Social", "Podstatné jméno je 'complaint' (stížnost)."],
+["Emergency", "/e-mer-džen-si/", "Nouzová situace", "Social", "Klíčové slovo pro záchranné složky."],
+["Prescription", "/pri-skrip-šn/", "Recept (lékařský)", "Život", "Předpona 'pre-' (předem) a 'script' (psaní). Recept na jídlo je 'recipe'."],
+["Symptom", "/simp-tam/", "Příznak", "Život", "Symptomy nemoci nebo problému."],
+["Recover", "/ri-ka-vr/", "Uzdravit se", "Život", "Předpona 're-' (znovu). Také 'získat zpět' (např. data)."],
+["Nutrition", "/nu-tri-šn/", "Výživa", "Život", "Přídavné jméno 'nutritious' (výživný). Přípona '-tion'."],
+["Community", "/ko-mjů-ni-ti/", "Komunita", "Social", "Přípona '-ity'. Lidé žijící nebo pracující spolu."],
+["Sustainability", "/sas-tej-na-bi-li-ti/", "Udržitelnost", "Práce", "Základ 'sustain' (udržet). Velmi moderní byznys slovo."],
+["Environment", "/in-vaj-ron-ment/", "Prostředí", "Život", "Přípona '-ment'. Často ve smyslu životní prostředí."],
+["Conclusion", "/kon-klů-žn/", "Závěr", "Konverzace", "Sloveso 'conclude' (uzavřít). Přípona '-ion'."],
+["Introduction", "/in-tro-dak-šn/", "Úvod/Představení", "Konverzace", "Sloveso 'introduce' (představit)."],
+["Specifically", "/spe-si-fi-kli/", "Konkrétně", "Konverzace", "Přípona '-ly' (příslovce). Slouží k upřesnění."],
+["Significant", "/sig-ni-fi-kant/", "Významný", "Práce", "Přípona '-ant'. Podstatné jméno 'significance' (význam)."],
+["Requirement", "/ri-kvajr-ment/", "Požadavek", "Práce", "Sloveso 'require' (vyžadovat). Přípona '-ment'."],
+["Advantage", "/ed-ván-tidž/", "Výhoda", "Social", "Předpona 'ad-'. Opak je 'disadvantage' (předpona dis-)."],
+["Difference", "/di-frens/", "Rozdíl", "Základy", "Sloveso 'differ' (lišit se). Přípona '-ence'."],
+["Sophisticated", "/so-fis-ti-kej-tid/", "Sofistikovaný", "Social", "Přípona '-ed'. Označuje složitost a vysokou úroveň."]
+
+    ];
+
+    let cur = localStorage.getItem('leanIdx') ? parseInt(localStorage.getItem('engLeanIdx')) : 0;
+    
+    function upd() {
+        const i = db[cur];
+        document.getElementById('word').innerText = i[0];
+        document.getElementById('ipa').innerText = i[1];
+        document.getElementById('trans').innerText = i[2];
+        document.getElementById('cat').innerText = i[3];
+        document.getElementById('note').innerText = i[4];
+        document.getElementById('count').innerText = `${cur + 1} / ${db.length}`;
+        document.getElementById('fill').style.width = ((cur + 1) / db.length * 100) + "%";
+        document.getElementById('b-prev').disabled = cur === 0;
+        localStorage.setItem('engLeanIdx', cur);
+    }
+
+    function move(s) { cur += s; if(cur<0) cur=0; if(cur>=db.length) cur=db.length-1; upd(); }
+    
+    function speak() {
+        const m = new SpeechSynthesisUtterance(db[cur][0]);
+        m.lang = 'en-US'; m.rate = 0.8; window.speechSynthesis.speak(m);
+    }
+
+    function reset() { if(confirm("Začít znovu?")) { cur=0; upd(); } }
+    
+    upd();
+</script>
+</body>
+</html>
